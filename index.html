@@ -56,9 +56,13 @@
   .meta { font: 0.88rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin: 0 0 8px; }
   .item ul { margin: 6px 0 0; padding-left: 20px; }
   .item li { margin: 0 0 4px; }
-  figure { margin: 12px 0 0; }
+  figure { margin: 14px 0 0; }
   figure img, figure video { width: 100%; border-radius: 6px; border: 1px solid var(--line); display: block; background: var(--card); }
   figcaption { font: 0.85rem/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--muted); margin-top: 6px; }
+  .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .gallery figure { margin: 0; }
+  .gallery img { aspect-ratio: 16 / 10; object-fit: contain; background: #f6f6f2; }
+  @media (max-width: 560px) { .gallery { grid-template-columns: 1fr; } }
   .tag {
     display: inline-block; font: 600 0.72rem/1 system-ui, sans-serif; letter-spacing: 0.04em;
     padding: 4px 7px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); margin-left: 6px; vertical-align: 2px;
@@ -104,20 +108,28 @@
   <p class="meta">Independent research, UCLA &middot; Advisor: Prof. Chenfanfu Jiang &middot; Aug 2026 &ndash; present</p>
   <p>
     Mixed finite element methods simulate very stiff materials robustly, but every Newton step ends in a large
-    sparse linear system, usually handed to a direct solver on the CPU. I am building a GPU solver to replace it.
+    sparse linear system, usually handed to a direct solver on the CPU. I am building a parallel GPU solver to replace it.
   </p>
   <ul>
-    <li>Derived a dual formulation whose conditioning, for a uniformly stiff material, does not deteriorate as stiffness grows.</li>
-    <li>Built a multigrid-preconditioned conjugate gradient solver on the GPU, with single-precision multigrid inside a double-precision outer iteration.</li>
-    <li>Extended the solver to frictional contact (IPC) between multiple bodies.</li>
+    <li>Derived a compliance-preconditioned dual formulation whose conditioning stays bounded as uniform stiffness grows, pinpointing mesh dependence as the main bottleneck.</li>
+    <li>Built an energy-minimization, mesh-aware multigrid Newton-PCG solver in CUDA with mixed precision (FP64 outer PCG and coarse solve, FP32 V-cycle), achieving 7&ndash;34&times; GPU speedups over a multicore CPU direct solver on elastic benchmarks.</li>
+    <li>Extended the solver to frictional contact and plasticity, and plugged the mesh-aware coarse space into StiffGIPC as a preconditioner (up to 4.45&times; end-to-end speedup on stiff contact scenes, completing a 494k-element scene where the original solver diverged).</li>
   </ul>
-  <p class="meta">Paper in preparation.</p>
-  <!-- After the preprint is posted (and with Prof. Jiang's OK), add a figure or video:
+  <p class="meta">Manuscript in preparation.</p>
   <figure>
-    <video src="assets/contact.mp4" autoplay muted loop playsinline></video>
-    <figcaption>...</figcaption>
+    <img src="assets/house-of-cards-keyframes.png" alt="House of cards frictional contact collapse keyframes">
+    <figcaption>Frictional contact impact and collapse of a multi-tier house of cards simulated with our GPU mixed-FEM solver (200 fps, friction 0.6).</figcaption>
   </figure>
-  -->
+  <div class="gallery">
+    <figure>
+      <img src="assets/bunnies-contact.png" alt="Soft and hard bunnies contact simulation">
+      <figcaption>High-contrast soft/stiff multi-body contact (1.12M tetrahedra).</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/rope-twist.png" alt="Three-strand 2.5 GPa nylon rope twisting simulation">
+      <figcaption>Three-strand 2.5 GPa nylon rope under sustained frictional self-contact.</figcaption>
+    </figure>
+  </div>
 </div>
 
 <div class="item">
@@ -137,14 +149,24 @@
 <h2>Course projects</h2>
 
 <div class="item">
+  <h3>Matrix- and tensor-structured neural network optimizers <span class="tag">in progress</span></h3>
+  <p class="meta">Math 277, Prof. Guido Mont&uacute;far &middot; Fall 2026</p>
+  <p>
+    Exploring geometry-aware optimizers that exploit the matrix and tensor structure of network weights,
+    and how randomized low-rank approximations can reduce preconditioning overhead at scale.
+  </p>
+</div>
+
+<div class="item">
   <h3>Variable projection for neural network training</h3>
   <p class="meta">Math 270C, Prof. Chenfanfu Jiang &middot; Spring 2026</p>
   <p>
     Reproduced the GNvpro method of Newman et al. in MATLAB and reimplemented it in Python,
-    then extended variable projection to attention-based feature extractors.
+    analyzed inner least-squares precision effects, and extended variable projection to attention-based feature extractors.
   </p>
   <figure>
-    <img src="assets/270c.png" alt="Variable projection results" onerror="this.parentElement.remove()">
+    <img src="assets/270c.png" alt="Variable projection convergence comparison" onerror="this.parentElement.remove()">
+    <figcaption>Convergence comparison of GNvpro, LBFGSvpro, Gauss&ndash;Newton, and SGD by work units.</figcaption>
   </figure>
 </div>
 
@@ -153,18 +175,20 @@
   <p class="meta">Math 270A, Prof. Hayden Schaeffer &middot; Spring 2026 &middot; team of five</p>
   <p>
     Tested whether exact physical parameters or language-model text embeddings improve autoregressive transformer
-    surrogates. I ran the main experiments, including joint vs. family-specific training and short-history tests.
+    surrogates. I ran the main experiments, including joint vs. family-specific training and short-history tests;
+    exact physical metadata reduced rollout error by about 19%.
   </p>
   <figure>
     <img src="assets/270a.png" alt="Rollout error comparison" onerror="this.parentElement.remove()">
+    <figcaption>Relative L2 rollout error comparing joint vs. separate models with exact physical conditioning.</figcaption>
   </figure>
 </div>
 
 <h2>Publications &amp; presentations</h2>
 <p class="pub">
   P. Pant, <strong>S. Liang</strong>, X. Pan, A. Hicks.
-  &ldquo;Study of Twists in Nematic Cholesteric Liquid Crystal.&rdquo;
-  Poster, Joint Mathematics Meetings (JMM 2027), Chicago, January 2027 (accepted). All authors contributed equally.
+  &ldquo;Stability of the Homeotropic State in Cholesteric Liquid Crystals.&rdquo;
+  Poster #322, Joint Mathematics Meetings (JMM 2027), Chicago, January 2027 (accepted). All authors contributed equally.
 </p>
 <!-- After posting:
 <p class="pub">
